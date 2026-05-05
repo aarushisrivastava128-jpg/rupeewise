@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RupeeWise</title>
+  
+  <!-- PWA Meta Tags -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#27ae60">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/10149/10149458.png">
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      -webkit-tap-highlight-color: transparent; /* Fixes blue highlight on touch */
+    }
+
+    :root {
+      --g50: #f0faf5; --g100: #d1f0e1; --g300: #6fcf97; --g500: #27ae60; --g700: #1a7a42;
+      --s50: #f7f8f9; --s100: #eef0f3; --s200: #dde0e6; --s400: #9aa1ad; --s600: #6b7280; --s800: #2d3340;
+      --warn: #f59e0b; --danger: #ef4444; --info: #3b82f6;
+      --r: 12px; --r-sm: 8px;
+      --font: 'DM Sans', sans-serif;
+      --mono: 'DM Mono', monospace;
+    }
+
+    body { 
+      font-family: var(--font); 
+      background: var(--s50); 
+      color: var(--s800); 
+      user-select: none; /* Prevents accidental text selection */
+      overscroll-behavior-y: contain; /* Prevents pull-to-refresh */
+    }
+
+    #app { max-width: 420px; margin: 0 auto; min-height: 100vh; background: var(--s50); padding-bottom: 40px;}
+
+    /* NAV */
+    .nav { display: flex; background: #fff; border-bottom: 1px solid var(--s200); position: sticky; top: 0; z-index: 100; }
+    .nav-btn { flex: 1; padding: 12px 4px 10px; border: none; background: none; cursor: pointer; font-family: var(--font); font-size: 11px; color: var(--s600); display: flex; flex-direction: column; align-items: center; gap: 3px; transition: color 0.2s; }
+    .nav-btn.active { color: var(--g500); }
+    .nav-btn .icon { font-size: 16px; }
+    .nav-btn.active .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--g500); }
+
+    /* SCREENS */
+    .screen { display: none; padding: 0 0 80px; animation: fadeIn 0.3s ease; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* HEADER */
+    .header { padding: 20px 16px 12px; background: #fff; border-bottom: 1px solid var(--s100); }
+    .header h1 { font-size: 22px; font-weight: 600; color: var(--s800); }
+    .header .sub { font-size: 13px; color: var(--s600); margin-top: 2px; }
+    .month-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--g50); border: 1px solid var(--g100); color: var(--g700); padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; margin-top: 8px; }
+
+    /* INCOME SUMMARY */
+    .income-bar { margin: 12px 16px; background: #fff; border: 1px solid var(--s200); border-radius: var(--r); padding: 14px 16px; }
+    .income-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .income-label { font-size: 12px; color: var(--s600); }
+    .income-val { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--s800); }
+    .income-val.green { color: var(--g500); }
+    .income-track { height: 6px; background: var(--s100); border-radius: 3px; overflow: hidden; }
+    .income-fill { height: 100%; background: linear-gradient(90deg, var(--g500), var(--g300)); border-radius: 3px; transition: width 0.5s ease; }
+
+    /* STREAK */
+    .streak-bar { margin: 0 16px 12px; background: var(--g700); border-radius: var(--r); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .streak-info { color: #fff; }
+    .streak-info .s-title { font-size: 12px; opacity: 0.8; }
+    .streak-info .s-val { font-size: 20px; font-weight: 600; font-family: var(--mono); }
+    .streak-msg { font-size: 11px; color: rgba(255,255,255,0.75); max-width: 140px; text-align: right; line-height: 1.4; }
+
+    /* CATEGORY CARDS */
+    .section-title { font-size: 12px; font-weight: 500; color: var(--s600); text-transform: uppercase; letter-spacing: 0.06em; padding: 0 16px; margin: 16px 0 8px; }
+    .cat-list { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+    .cat-card { background: #fff; border: 1px solid var(--s200); border-radius: var(--r); padding: 14px 16px; cursor: pointer; }
+    .cat-card:active { background: var(--s50); }
+    .cat-card.over { border-color: var(--danger); }
+    .cat-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .cat-icon { width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+    .cat-info { flex: 1; }
+    .cat-name { font-size: 14px; font-weight: 500; color: var(--s800); }
+    .cat-amounts { font-size: 11px; color: var(--s600); margin-top: 1px; font-family: var(--mono); }
+    .cat-remaining { font-family: var(--mono); font-size: 14px; font-weight: 500; }
+    .cat-remaining.ok { color: var(--g500); }
+    .cat-remaining.warn { color: var(--warn); }
+    .cat-remaining.over { color: var(--danger); }
+    .progress-track { height: 5px; background: var(--s100); border-radius: 3px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+    .pf-ok { background: var(--g500); }
+    .pf-warn { background: var(--warn); }
+    .pf-over { background: var(--danger); }
+    .pf-done { background: var(--g700); }
+
+    /* MODAL */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.25s; }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal { background: #fff; border-radius: 20px 20px 0 0; padding: 20px 16px 32px; width: 100%; max-width: 420px; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+    .modal-overlay.open .modal { transform: translateY(0); }
+    .modal-handle { width: 40px; height: 4px; background: var(--s200); border-radius: 2px; margin: 0 auto 16px; }
+    .amount-input { flex: 1; font-size: 32px; font-weight: 500; font-family: var(--mono); border: none; border-bottom: 2px solid var(--g500); outline: none; padding: 4px 0; background: transparent; color: var(--s800); width: 100%; text-align: center; margin-bottom: 20px; }
+    
+    /* LOAN & EMERGENCY */
+    .loan-card, .ef-hero { margin: 12px 16px; background: #fff; border: 1px solid var(--s200); border-radius: var(--r); padding: 16px; }
+    .ef-hero { background: var(--g700); color: #fff; border: none; }
+    .styled-input { width: 100%; padding: 12px; border: 1px solid var(--s200); border-radius: var(--r-sm); font-size: 14px; font-family: var(--mono); margin-top: 5px; outline: none; }
+    .add-btn { width: 100%; padding: 16px; background: var(--g500); color: #fff; border: none; border-radius: var(--r); font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+
+    .feedback-toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--s800); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px; z-index: 300; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+    .feedback-toast.show { opacity: 1; }
+  </style>
+</head>
+
+<body>
+<div id="app">
+  <nav class="nav">
+    <button class="nav-btn active" onclick="showScreen('dashboard')" id="nav-dashboard">
+      <span class="icon">◉</span><span>Home</span><span class="nav-dot"></span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('loan')" id="nav-loan">
+      <span class="icon">⊟</span><span>Loan</span><span class="nav-dot"></span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('emergency')" id="nav-emergency">
+      <span class="icon">◈</span><span>Fund</span><span class="nav-dot"></span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('insights')" id="nav-insights">
+      <span class="icon">◎</span><span>Insights</span><span class="nav-dot"></span>
+    </button>
+    <button class="nav-btn" onclick="showScreen('settings')" id="nav-settings">
+      <span class="icon">⊕</span><span>Settings</span><span class="nav-dot"></span>
+    </button>
+  </nav>
+
+  <!-- DASHBOARD -->
+  <div class="screen active" id="screen-dashboard">
+    <div class="header">
+      <h1>RupeeWise</h1>
+      <div class="sub" id="month-label">May 2026</div>
+    </div>
+    <div class="income-bar">
+      <div class="income-row"><span class="income-label">Allocated</span><span class="income-val" id="allocated-disp">₹0</span></div>
+      <div class="income-row"><span class="income-label">Spent</span><span class="income-val green" id="spent-disp">₹0</span></div>
+      <div class="income-track"><div class="income-fill" id="income-fill" style="width:0%"></div></div>
+    </div>
+    <div class="streak-bar">
+      <div class="streak-info">
+        <div class="s-title">Day streak</div>
+        <div class="s-val" id="streak-val">0</div>
+      </div>
+      <div class="streak-msg" id="streak-msg">Log spending to start.</div>
+    </div>
+    <div class="section-title">Categories</div>
+    <div class="cat-list" id="cat-list"></div>
+  </div>
+
+  <!-- LOAN -->
+  <div class="screen" id="screen-loan">
+    <div class="header"><h1>Loan Tracker</h1></div>
+    <div class="loan-card">
+      <div class="loan-big" id="loan-balance">₹0</div>
+      <div class="loan-sub" id="loan-pct">0% repaid</div>
+    </div>
+    <div class="section-title">Update Data</div>
+    <div style="padding: 0 16px;">
+        <input class="styled-input" id="loan-paid-input" type="number" placeholder="Total Paid So Far" onchange="updateLoan()">
+    </div>
+  </div>
+
+  <!-- EMERGENCY FUND -->
+  <div class="screen" id="screen-emergency">
+    <div class="header"><h1>Emergency Fund</h1></div>
+    <div class="ef-hero">
+      <div class="ef-label">Current Balance</div>
+      <div class="ef-amount" id="ef-amount">₹0</div>
+    </div>
+    <div style="padding: 16px;">
+      <input class="styled-input" id="ef-add-input" type="number" placeholder="Amount to add">
+      <button class="add-btn" onclick="addToEF()">Add to Fund</button>
+    </div>
+  </div>
+
+  <!-- INSIGHTS & SETTINGS (Simplified for brevity) -->
+  <div class="screen" id="screen-insights">
+    <div class="header"><h1>Insights</h1></div>
+    <div id="history-list" class="cat-list" style="margin-top:20px"></div>
+  </div>
+
+  <div class="screen" id="screen-settings">
+    <div class="header"><h1>Settings</h1></div>
+    <div style="padding: 16px;">
+        <label class="income-label">Monthly Income</label>
+        <input class="styled-input" id="set-income" type="number">
+        <button class="add-btn" onclick="saveSettings()">Save Settings</button>
+        <button class="add-btn" style="background: #ef4444;" onclick="resetMonth()">Reset Month</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h2 id="modal-name">Category</h2>
+    <input class="amount-input" type="number" id="modal-input" placeholder="₹0" inputmode="numeric">
+    <button class="add-btn" onclick="confirmAdd()">Log Spending</button>
+  </div>
+</div>
+
+<div class="feedback-toast" id="feedback-toast"></div>
+
+<script>
+// --- DATA PERSISTENCE LOGIC ---
+const defaultCategories = [
+  { id:'expenses',    name:'Expenses',         icon:'🏠', budget:10000,  spent:0, color:'#6fcf97' },
+  { id:'emi',         name:'Loan EMI',          icon:'🏦', budget:10080,  spent:0, color:'#3b82f6' },
+  { id:'sip',         name:'Investments',      icon:'📈', budget:6000,   spent:0, color:'#27ae60' },
+  { id:'flex',        name:'Flex Money',        icon:'✨', budget:4000,   spent:0, color:'#f59e0b' }
+];
+
+let state = loadState();
+
+function loadState() {
+  const saved = localStorage.getItem('rupeewise_pwa_data');
+  if (saved) return JSON.parse(saved);
+  return {
+    income: 54000,
+    categories: defaultCategories,
+    emergencyFund: 0,
+    loanTotal: 550000,
+    loanPaid: 200000,
+    streak: 0,
+    lastDate: null,
+    history: []
+  };
+}
+
+function saveState() {
+  localStorage.setItem('rupeewise_pwa_data', JSON.stringify(state));
+}
+
+// --- UI LOGIC ---
+let activeCatId = null;
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  render();
+}
+
+function render() {
+  // Dashboard
+  const totalSpent = state.categories.reduce((s,c) => s+c.spent, 0);
+  const totalBudget = state.categories.reduce((s,c) => s+c.budget, 0);
+  
+  document.getElementById('allocated-disp').textContent = '₹' + totalBudget.toLocaleString();
+  document.getElementById('spent-disp').textContent = '₹' + totalSpent.toLocaleString();
+  document.getElementById('income-fill').style.width = Math.min(100, (totalSpent/state.income)*100) + '%';
+  document.getElementById('streak-val').textContent = state.streak;
+
+  const list = document.getElementById('cat-list');
+  list.innerHTML = '';
+  state.categories.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'cat-card';
+    div.innerHTML = `
+      <div class="cat-top">
+        <div class="cat-icon" style="background:${cat.color}20">${cat.icon}</div>
+        <div class="cat-info">
+            <div class="cat-name">${cat.name}</div>
+            <div class="cat-amounts">₹${cat.spent} / ₹${cat.budget}</div>
+        </div>
+        <div class="cat-remaining">₹${cat.budget - cat.spent}</div>
+      </div>
+    `;
+    div.onclick = () => openModal(cat.id);
+    list.appendChild(div);
+  });
+
+  // Loan & EF
+  document.getElementById('loan-balance').textContent = '₹' + (state.loanTotal - state.loanPaid).toLocaleString();
+  document.getElementById('loan-pct').textContent = Math.round((state.loanPaid/state.loanTotal)*100) + '% repaid';
+  document.getElementById('ef-amount').textContent = '₹' + state.emergencyFund.toLocaleString();
+  
+  // Settings
+  document.getElementById('set-income').value = state.income;
+}
+
+function openModal(id) {
+  activeCatId = id;
+  const cat = state.categories.find(c => c.id === id);
+  document.getElementById('modal-name').textContent = cat.name;
+  document.getElementById('modal-input').value = '';
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeModal(e) {
+  if (e.target.id === 'modal' || e.target.className === 'modal-handle') {
+    document.getElementById('modal').classList.remove('open');
+  }
+}
+
+function confirmAdd() {
+  const val = parseFloat(document.getElementById('modal-input').value) || 0;
+  if (val > 0) {
+    const cat = state.categories.find(c => c.id === activeCatId);
+    cat.spent += val;
+    
+    // Streak logic
+    const today = new Date().toDateString();
+    if (state.lastDate !== today) {
+        state.streak++;
+        state.lastDate = today;
+    }
+
+    saveState();
+    render();
+    showToast('Logged ₹' + val);
+    document.getElementById('modal').classList.remove('open');
+  }
+}
+
+function addToEF() {
+    const val = parseFloat(document.getElementById('ef-add-input').value) || 0;
+    state.emergencyFund += val;
+    saveState();
+    render();
+    document.getElementById('ef-add-input').value = '';
+    showToast('Saved to Emergency Fund!');
+}
+
+function updateLoan() {
+    state.loanPaid = parseFloat(document.getElementById('loan-paid-input').value) || 0;
+    saveState();
+    render();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('feedback-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function resetMonth() {
+    if(confirm("Reset spending for the new month?")) {
+        state.categories.forEach(c => c.spent = 0);
+        saveState();
+        render();
+        showToast("New month started!");
+    }
+}
+
+// --- SERVICE WORKER REGISTRATION ---
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js')
+    .then(() => console.log("Service Worker Registered"));
+}
+
+render();
+</script>
+</body>
+</html>
